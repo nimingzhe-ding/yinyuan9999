@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 姻缘测算 - 管理后台</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="admin-header">
+            <h1>📊 管理后台</h1>
+            <div>
+                <button onclick="location.href='index.html'">返回首页 🏠</button>
+                <button onclick="refreshData()">刷新数据 🔄</button>
+            </div>
+        </div>
+        
+        <div class="stats-card">
+            <div class="stat-item">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">总测算次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="todayCount">0</div>
+                <div class="stat-label">今日测算</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="avgScore">0</div>
+                <div class="stat-label">平均分数</div>
+            </div>
+        </div>
+        
+        <div class="records-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>第一人</th>
+                        <th>第二人</th>
+                        <th>分数</th>
+                        <th>时间</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsBody">
+                </tbody>
+            </table>
+            <div id="noRecords" class="no-records" style="display: none;">
+                暂无测算记录 📝
+            </div>
+        </div>
+        
+        <div style="margin-top: 25px; display: flex; gap: 15px; flex-wrap: wrap;">
+            <button class="clear-btn" onclick="clearRecords()">清空所有记录 🗑️</button>
+            <button onclick="exportRecords()">导出记录 📥</button>
+        </div>
+    </div>
+    
+    <script>
+        // 获取记录
+        function getRecords() {
+            return JSON.parse(localStorage.getItem('yuanyuan_records') || '[]');
+        }
+        
+        // 刷新数据
+        function refreshData() {
+            const records = getRecords();
+            const tbody = document.getElementById('recordsBody');
+            const noRecords = document.getElementById('noRecords');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '';
+                noRecords.style.display = 'block';
+                document.getElementById('totalCount').textContent = '0';
+                document.getElementById('todayCount').textContent = '0';
+                document.getElementById('avgScore').textContent = '0';
+                return;
+            }
+            
+            noRecords.style.display = 'none';
+            
+            // 统计数据
+            const today = new Date().toLocaleDateString('zh-CN');
+            let todayCount = 0;
+            let totalScore = 0;
+            
+            records.forEach(r => {
+                if (r.time && r.time.includes(today)) {
+                    todayCount++;
+                }
+                totalScore += r.score;
+            });
+            
+            document.getElementById('totalCount').textContent = records.length;
+            document.getElementById('todayCount').textContent = todayCount;
+            document.getElementById('avgScore').textContent = Math.round(totalScore / records.length);
+            
+            // 渲染表格
+            tbody.innerHTML = records.map((r, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${escapeHtml(r.name1)}</td>
+                    <td>${escapeHtml(r.name2)}</td>
+                    <td><strong style="color: ${r.score >= 80 ? '#e84a5f' : '#666'}">${r.score}%</strong></td>
+                    <td>${r.time}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // 转义HTML，防止XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 清空记录
+        function clearRecords() {
+            if (confirm('确定要清空所有记录吗？此操作不可恢复！')) {
+                localStorage.removeItem('yuanyuan_records');
+                refreshData();
+                alert('记录已清空！');
+            }
+        }
+        
+        // 导出记录
+        function exportRecords() {
+            const records = getRecords();
+            if (records.length === 0) {
+                alert('没有记录可导出！');
+                return;
+            }
+            
+            let csv = '序号,第一人,第二人,分数,时间\n';
+            records.forEach((r, index) => {
+                csv += `${index + 1},${r.name1},${r.name2},${r.score}%,${r.time}\n`;
+            });
+            
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `姻缘测算记录_${new Date().toLocaleDateString('zh-CN')}.csv`;
+            link.click();
+        }
+        
+        // 页面加载时刷新数据
+        document.addEventListener('DOMContentLoaded', refreshData);
+    </script>
+</body>
+</html>

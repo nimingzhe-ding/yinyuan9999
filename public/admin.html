@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 姻缘测算 - 管理后台</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 登录框 -->
+    <div class="container" id="loginContainer">
+        <div class="form-card">
+            <h2 style="color: #e84a5f; margin-bottom: 25px;">🔐 管理后台登录</h2>
+            <div class="input-group">
+                <label>管理密码</label>
+                <input type="password" id="passwordInput" placeholder="请输入管理密码" onkeypress="if(event.key==='Enter')login()">
+            </div>
+            <button onclick="login()">登录 🔓</button>
+            <p style="margin-top: 20px; color: #999; font-size: 0.9rem;">只有管理员可以查看数据</p>
+        </div>
+    </div>
+
+    <!-- 管理面板 -->
+    <div class="container admin-container" id="adminContainer" style="display: none;">
+        <div class="admin-header">
+            <h1>📊 管理后台</h1>
+            <div class="btn-group">
+                <button onclick="location.href='/'">返回首页 🏠</button>
+                <button onclick="refreshData()">刷新数据 🔄</button>
+                <button onclick="logout()">退出登录 🚪</button>
+            </div>
+        </div>
+        
+        <div class="stats-card">
+            <div class="stat-item">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">总测算次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="todayCount">0</div>
+                <div class="stat-label">今日测算</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="avgScore">0</div>
+                <div class="stat-label">平均分数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="uniqueIPs">0</div>
+                <div class="stat-label">独立访客</div>
+            </div>
+        </div>
+        
+        <div class="records-table">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>第一人</th>
+                            <th>性别</th>
+                            <th>生日</th>
+                            <th>第二人</th>
+                            <th>性别</th>
+                            <th>生日</th>
+                            <th>分数</th>
+                            <th>IP</th>
+                            <th>时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsBody">
+                        <tr><td colspan="10" class="loading">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="noRecords" class="no-records" style="display: none;">
+                暂无测算记录 📝
+            </div>
+        </div>
+        
+        <div style="margin-top: 25px; display: flex; gap: 15px; flex-wrap: wrap;">
+            <button class="clear-btn" onclick="clearRecords()">清空所有记录 🗑️</button>
+            <button onclick="exportRecords()">导出CSV 📥</button>
+        </div>
+    </div>
+    
+    <script>
+        let allRecords = [];
+        let adminPassword = '';
+        
+        // 检查是否已登录
+        window.onload = function() {
+            const saved = sessionStorage.getItem('admin_password');
+            if (saved) {
+                adminPassword = saved;
+                showAdmin();
+            }
+        };
+        
+        // 登录
+        async function login() {
+            const password = document.getElementById('passwordInput').value;
+            if (!password) {
+                alert('请输入密码');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                
+                if (response.ok) {
+                    adminPassword = password;
+                    sessionStorage.setItem('admin_password', password);
+                    showAdmin();
+                } else {
+                    alert('密码错误！');
+                }
+            } catch (error) {
+                alert('登录失败，请重试');
+            }
+        }
+        
+        // 显示管理面板
+        function showAdmin() {
+            document.getElementById('loginContainer').style.display = 'none';
+            document.getElementById('adminContainer').style.display = 'block';
+            refreshData();
+        }
+        
+        // 退出登录
+        function logout() {
+            sessionStorage.removeItem('admin_password');
+            adminPassword = '';
+            document.getElementById('loginContainer').style.display = 'block';
+            document.getElementById('adminContainer').style.display = 'none';
+            document.getElementById('passwordInput').value = '';
+        }
+        
+        // 刷新数据
+        async function refreshData() {
+            const tbody = document.getElementById('recordsBody');
+            const noRecords = document.getElementById('noRecords');
+            
+            tbody.innerHTML = '<tr><td colspan="10" class="loading">加载中...</td></tr>';
+            
+            try {
+                const response = await fetch('/api/records', {
+                    headers: { 'X-Admin-Password': adminPassword }
+                });
+                
+                if (response.status === 403) {
+                    alert('密码已失效，请重新登录');
+                    logout();
+                    return;
+                }
+                
+                allRecords = await response.json();
+                
+                if (allRecords.length === 0) {
+                    tbody.innerHTML = '';
+                    noRecords.style.display = 'block';
+                    document.getElementById('totalCount').textContent = '0';
+                    document.getElementById('todayCount').textContent = '0';
+                    document.getElementById('avgScore').textContent = '0';
+                    document.getElementById('uniqueIPs').textContent = '0';
+                    return;
+                }
+                
+                noRecords.style.display = 'none';
+                
+                // 统计数据
+                const today = new Date().toLocaleDateString('zh-CN');
+                let todayCount = 0;
+                let totalScore = 0;
+                const ips = new Set();
+                
+                allRecords.forEach(r => {
+                    if (r.time && r.time.includes(today)) {
+                        todayCount++;
+                    }
+                    totalScore += r.score;
+                    if (r.ip) ips.add(r.ip);
+                });
+                
+                document.getElementById('totalCount').textContent = allRecords.length;
+                document.getElementById('todayCount').textContent = todayCount;
+                document.getElementById('avgScore').textContent = Math.round(totalScore / allRecords.length);
+                document.getElementById('uniqueIPs').textContent = ips.size;
+                
+                // 渲染表格
+                tbody.innerHTML = allRecords.map((r, index) => `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${escapeHtml(r.name1)}</td>
+                        <td>${escapeHtml(r.gender1 || '-')}</td>
+                        <td>${r.birthday1 || '-'}</td>
+                        <td>${escapeHtml(r.name2)}</td>
+                        <td>${escapeHtml(r.gender2 || '-')}</td>
+                        <td>${r.birthday2 || '-'}</td>
+                        <td><strong style="color: ${r.score >= 80 ? '#e84a5f' : '#666'}">${r.score}%</strong></td>
+                        <td style="font-size: 0.8rem; color: #999;">${r.ip || '-'}</td>
+                        <td style="font-size: 0.85rem;">${r.time}</td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="10" class="no-records">❌ 加载失败，请刷新重试</td></tr>';
+                console.error('加载数据失败:', error);
+            }
+        }
+        
+        // 转义HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 清空记录
+        async function clearRecords() {
+            if (!confirm('确定要清空所有记录吗？此操作不可恢复！')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/records', { 
+                    method: 'DELETE',
+                    headers: { 'X-Admin-Password': adminPassword }
+                });
+                if (response.ok) {
+                    alert('记录已清空！');
+                    refreshData();
+                } else {
+                    alert('清空失败');
+                }
+            } catch (error) {
+                alert('操作失败');
+            }
+        }
+        
+        // 导出记录
+        function exportRecords() {
+            if (allRecords.length === 0) {
+                alert('没有记录可导出！');
+                return;
+            }
+            
+            let csv = '序号,第一人,性别,生日,第二人,性别,生日,分数,IP,时间\n';
+            allRecords.forEach((r, index) => {
+                csv += `${index + 1},${r.name1},${r.gender1 || ''},${r.birthday1 || ''},${r.name2},${r.gender2 || ''},${r.birthday2 || ''},${r.score}%,${r.ip || ''},${r.time}\n`;
+            });
+            
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `姻缘测算记录_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.csv`;
+            link.click();
+        }
+        
+        // 页面加载时刷新数据
+        document.addEventListener('DOMContentLoaded', refreshData);
+        
+        // 每30秒自动刷新
+        setInterval(refreshData, 30000);
+    </script>
+</body>
+</html>

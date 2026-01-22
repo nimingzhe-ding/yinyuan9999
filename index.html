@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💕 姻缘测算 💕</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="hearts-bg"></div>
+        <h1>💕 姻缘测算 💕</h1>
+        <p class="subtitle">测一测你们的缘分指数</p>
+        
+        <div class="form-card">
+            <div class="input-group">
+                <label for="name1">👤 第一个人的名字</label>
+                <input type="text" id="name1" placeholder="请输入名字" maxlength="20">
+            </div>
+            
+            <div class="heart-divider">❤️</div>
+            
+            <div class="input-group">
+                <label for="name2">👤 第二个人的名字</label>
+                <input type="text" id="name2" placeholder="请输入名字" maxlength="20">
+            </div>
+            
+            <button id="calculateBtn" onclick="calculate()">开始测算 ✨</button>
+        </div>
+        
+        <div id="result" class="result-card" style="display: none;">
+            <div class="result-header">
+                <span id="resultNames"></span>
+            </div>
+            <div class="score-container">
+                <div class="score-circle">
+                    <span id="scoreValue">0</span>
+                    <span class="percent">%</span>
+                </div>
+            </div>
+            <div id="resultText" class="result-text"></div>
+            <div id="resultDetail" class="result-detail"></div>
+            <button class="retry-btn" onclick="retry()">再测一次 🔄</button>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

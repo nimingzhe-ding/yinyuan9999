@@ -1,0 +1,119 @@
+💕 姻缘测算网站 - 云部署指南 💕
+====================================
+
+推荐使用免费云平台部署，安全又稳定！
+
+====================================
+🌟 方案一：Render（推荐，免费）
+====================================
+
+1. 注册账号：https://render.com （可用 GitHub 登录）
+
+2. 创建新服务：
+   - 点击 "New" → "Web Service"
+   - 连接你的 GitHub 仓库（先把代码上传到 GitHub）
+   - 或者选择 "Deploy from Git" 手动部署
+
+3. 配置服务：
+   - Name: yuanyuan-fortune（随便起）
+   - Runtime: Node
+   - Build Command: npm install
+   - Start Command: node server.js
+
+4. 点击 "Create Web Service"，等待部署完成
+
+5. 部署成功后会得到一个网址如：
+   https://yuanyuan-fortune.onrender.com
+   
+   把这个链接分享到 QQ/微信 即可！
+
+⚠️ 免费版注意：15分钟无访问会休眠，首次访问需等待约30秒启动
+
+
+====================================
+🌟 方案二：Railway（免费额度）
+====================================
+
+1. 注册：https://railway.app （用 GitHub 登录）
+
+2. 新建项目 → Deploy from GitHub repo
+
+3. 选择你的仓库，自动部署
+
+4. 在 Settings 里生成域名
+
+5. 分享链接即可使用
+
+
+====================================
+🌟 方案三：Vercel（需要改造）
+====================================
+
+Vercel 是静态托管，需要改成 Serverless 函数，相对复杂
+
+
+====================================
+🌟 方案四：自己的云服务器
+====================================
+
+如果你有阿里云/腾讯云服务器：
+
+1. 安装 Node.js:
+   curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+   sudo apt-get install -y nodejs
+
+2. 上传代码到服务器
+
+3. 安装 PM2 保持运行：
+   npm install -g pm2
+   pm2 start server.js --name yuanyuan
+
+4. 配置 Nginx 反向代理（可选）
+
+
+====================================
+⚠️ 重要：修改管理密码！
+====================================
+
+部署前务必修改 server.js 中的密码：
+
+const ADMIN_PASSWORD = 'your_secret_password_123';
+
+改成你自己的复杂密码，比如：
+const ADMIN_PASSWORD = 'MySecret@2026!';
+
+
+====================================
+📁 上传到 GitHub 步骤
+====================================
+
+1. 注册 GitHub：https://github.com
+
+2. 创建新仓库（New repository）
+
+3. 在本地文件夹打开终端，执行：
+   git init
+   git add .
+   git commit -m "first commit"
+   git branch -M main
+   git remote add origin https://github.com/你的用户名/仓库名.git
+   git push -u origin main
+
+4. 刷新 GitHub 页面确认代码已上传
+
+
+====================================
+📱 分享链接
+====================================
+
+部署成功后，把网址分享到 QQ/微信：
+https://你的应用名.onrender.com
+
+用户点击即可测算姻缘！
+
+管理后台访问：
+https://你的应用名.onrender.com/admin
+需要输入你设置的密码才能查看数据
+
+
+祝使用愉快！💕
